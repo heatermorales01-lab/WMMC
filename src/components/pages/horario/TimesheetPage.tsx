@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { formatCRC } from '@/types';
 import { PageLoader, Spinner, Modal, FormGroup, Confirm, MoneyInput } from '@/components/ui';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import WeeklyPayments from './WeeklyPayments';
 
 // ─── Helpers ─────────────────────────────────────────
 function formatTime(iso?: string | null): string {
@@ -252,8 +253,8 @@ function ClockWidget() {
 
             {/* Estado / cronómetro principal */}
             <div className={`rounded-xl p-5 text-center ${fase === 'TRABAJANDO' ? 'bg-green-50 border border-green-200' :
-                    activeBreak ? 'bg-amber-50 border border-amber-200' :
-                        fase === 'FINALIZADO' ? 'bg-slate-50 border' : 'bg-slate-50 border'
+                activeBreak ? 'bg-amber-50 border border-amber-200' :
+                    fase === 'FINALIZADO' ? 'bg-slate-50 border' : 'bg-slate-50 border'
                 }`}>
                 {fase === 'SIN_INICIAR' && <p className="text-slate-400 py-2">Sin registro hoy</p>}
 
@@ -307,7 +308,7 @@ function ClockWidget() {
                         const exceeded = duration != null && duration > minutosPermitidos[cfg.policyKey];
                         return (
                             <div key={tipo} className={`rounded-lg border p-2.5 text-center ${done ? (exceeded ? 'bg-amber-50 border-amber-200' : 'bg-green-50 border-green-200') :
-                                    started ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200'
+                                started ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200'
                                 }`}>
                                 <p className="text-lg">{cfg.emoji}</p>
                                 <p className="text-xs font-semibold text-slate-700">{cfg.label}</p>
@@ -825,6 +826,9 @@ function AdminPanel() {
                     )}
                 </>
             )}
+
+            {/* Pagos semanales pendientes (monto fijo por semana) */}
+            <WeeklyPayments />
 
             {/* Modal editar tarifa */}
             {editingWage && (

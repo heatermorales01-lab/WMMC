@@ -319,6 +319,10 @@ export const timesheetApi = {
         api.put(`/timesheet/entry/${id}`, data).then((r) => r.data),
     deleteEntry: (id: string) =>
         api.delete(`/timesheet/entry/${id}`).then((r) => r.data),
+    // Pagos semanales de monto fijo
+    weeklyPayments: () => api.get('/timesheet/weekly-payments').then((r) => r.data.data),
+    setWeeklyPaymentState: (ids: string[], estado: 'PAGADO' | 'PENDIENTE') =>
+        api.post('/timesheet/weekly-payments', { ids, estado }).then((r) => r.data),
     // Cierre semanal
     closeWeek: (desde: string, hasta: string) =>
         api.post('/timesheet/close-week', { desde, hasta }).then((r) => r.data),
