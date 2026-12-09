@@ -42,6 +42,8 @@ model User {
   weeklySummaries  WeeklyTimesheetSummary[]
   calendarEvents   CalendarEvent[]
   wageConfig       UserWageConfig?
+  pagoSemanalConfig PagoSemanalConfig?
+  pagosSemanales    PagoSemanal[]
   pushSubscriptions PushSubscription[]
   catalogAuditLogs   CatalogAuditLog[]
   inventoryAuditLogs InventoryAuditLog[]
@@ -819,4 +821,41 @@ model ExamAnswer {
 
   @@unique([attemptId, questionId])
   @@map("exam_answers")
+}
+
+// =====================================
+// PAGOS SEMANALES (monto fijo por semana)
+// Para quien cobra un monto fijo semanal en vez de horas. Cada semana
+// terminada se agrega sola como PENDIENTE; el administrador la marca
+// PAGADO cuando paga. Las semanas sin trabajar quedan como NO_TRABAJO.
+// =====================================
+model PagoSemanalConfig {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @unique @map("user_id") @db.Uuid
+  montoSemanal Decimal  @map("monto_semanal") @db.Decimal(12, 2)
+  activo       Boolean  @default(true)
+  // Lunes de la primera semana a generar si todavía no hay ninguna fila.
+  desde        DateTime @db.Date
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("pago_semanal_configs")
+}
+
+model PagoSemanal {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  semanaInicio DateTime  @map("semana_inicio") @db.Date
+  semanaFin    DateTime  @map("semana_fin") @db.Date
+  monto        Decimal   @db.Decimal(12, 2)
+  estado       String    @default("PENDIENTE") @db.VarChar(15) // PENDIENTE | PAGADO | NO_TRABAJO
+  pagadoEn     DateTime? @map("pagado_en")
+  pagadoPor    String?   @map("pagado_por") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, semanaInicio])
+  @@map("pagos_semanales")
 }
