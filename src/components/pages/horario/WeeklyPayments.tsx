@@ -18,13 +18,13 @@ function fmt(iso: string) {
 export default function WeeklyPayments() {
     const [data, setData] = useState<any[] | null>(null);
     const [working, setWorking] = useState(false);
-    const [confirmar, setConfirmar] = useState<{ ids: string[]; texto: string } | null>(null);
+    const [confirmar, setConfirmar] = useState<{ ids: string[]; texto: string; estado: 'PAGADO' | 'NO_TRABAJO' } | null>(null);
     const [verHistorial, setVerHistorial] = useState<string | null>(null);
 
     const cargar = () => timesheetApi.weeklyPayments().then(setData).catch(() => setData([]));
     useEffect(() => { cargar(); }, []);
 
-    const cambiar = async (ids: string[], estado: 'PAGADO' | 'PENDIENTE') => {
+    const cambiar = async (ids: string[], estado: 'PAGADO' | 'PENDIENTE' | 'NO_TRABAJO') => {
         setWorking(true);
         try {
             const res = await timesheetApi.setWeeklyPaymentState(ids, estado);
@@ -72,16 +72,27 @@ export default function WeeklyPayments() {
                                             : <p className="text-xs text-amber-600">Pendiente de pago · {formatCRC(s.monto)}</p>}
                                     </div>
                                     {s.estado === 'PENDIENTE' && (
-                                        <button className="btn-secondary btn-sm" disabled={working}
-                                            onClick={() => setConfirmar({ ids: [s.id], texto: `¿Marcar como pagada la semana del ${fmt(s.semanaInicio)} al ${fmt(s.semanaFin)} (${formatCRC(s.monto)})?` })}>
-                                            Marcar pagada
+                                        <div className="flex gap-2">
+                                            <button className="btn-ghost btn-sm" disabled={working}
+                                                onClick={() => setConfirmar({ ids: [s.id], estado: 'NO_TRABAJO', texto: `¿Marcar la semana del ${fmt(s.semanaInicio)} al ${fmt(s.semanaFin)} como "No trabajó"? No se contará como pendiente de pago.` })}>
+                                                No trabajó
+                                            </button>
+                                            <button className="btn-secondary btn-sm" disabled={working}
+                                                onClick={() => setConfirmar({ ids: [s.id], estado: 'PAGADO', texto: `¿Marcar como pagada la semana del ${fmt(s.semanaInicio)} al ${fmt(s.semanaFin)} (${formatCRC(s.monto)})?` })}>
+                                                Marcar pagada
+                                            </button>
+                                        </div>
+                                    )}
+                                    {s.estado === 'NO_TRABAJO' && (
+                                        <button className="text-xs text-slate-400 underline" disabled={working} onClick={() => cambiar([s.id], 'PENDIENTE')}>
+                                            Deshacer
                                         </button>
                                     )}
                                 </div>
                             ))}
                             {pendientes.length > 1 && (
                                 <button className="btn-primary btn-sm w-full justify-center" disabled={working}
-                                    onClick={() => setConfirmar({ ids: pendientes.map((s: any) => s.id), texto: `¿Marcar como pagadas las ${pendientes.length} semanas pendientes (${formatCRC(p.totalPendiente)})?` })}>
+                                    onClick={() => setConfirmar({ ids: pendientes.map((s: any) => s.id), estado: 'PAGADO', texto: `¿Marcar como pagadas las ${pendientes.length} semanas pendientes (${formatCRC(p.totalPendiente)})?` })}>
                                     Marcar todas como pagadas ({formatCRC(p.totalPendiente)})
                                 </button>
                             )}
@@ -108,7 +119,7 @@ export default function WeeklyPayments() {
             })}
 
             {confirmar && (
-                <Confirm message={confirmar.texto} onConfirm={() => cambiar(confirmar.ids, 'PAGADO')} onCancel={() => setConfirmar(null)} loading={working} />
+                <Confirm message={confirmar.texto} onConfirm={() => cambiar(confirmar.ids, confirmar.estado)} onCancel={() => setConfirmar(null)} loading={working} />
             )}
         </>
     );

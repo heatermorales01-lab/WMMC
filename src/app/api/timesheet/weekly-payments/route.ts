@@ -80,25 +80,32 @@ export const GET = withAdmin(async () => {
     } catch (e) { return handleError(e); }
 });
 
-// POST — marca semanas como PAGADO (o devuelve a PENDIENTE si se marcó por error).
-// Solo actúa sobre semanas que estén PENDIENTE o PAGADO; las NO_TRABAJO no se tocan.
+// POST — cambia el estado de semanas:
+//  - PAGADO:      PENDIENTE → PAGADO (el jefe pagó)
+//  - NO_TRABAJO:  PENDIENTE → NO_TRABAJO (no trabajó esa semana, no se paga)
+//  - PENDIENTE:   PAGADO o NO_TRABAJO → PENDIENTE (deshacer un error)
 export const POST = withAdmin(async (req, _ctx, user) => {
     try {
         const { ids, estado } = await req.json();
         if (!Array.isArray(ids) || ids.length === 0) throw new AppError('Selecciona al menos una semana', 400);
-        if (estado !== 'PAGADO' && estado !== 'PENDIENTE') throw new AppError('Estado inválido', 400);
+        if (!['PAGADO', 'PENDIENTE', 'NO_TRABAJO'].includes(estado)) throw new AppError('Estado inválido', 400);
 
-        const origen = estado === 'PAGADO' ? 'PENDIENTE' : 'PAGADO';
+        const origen = estado === 'PENDIENTE' ? { in: ['PAGADO', 'NO_TRABAJO'] } : 'PENDIENTE';
+        const data =
+            estado === 'PAGADO'
+                ? { estado: 'PAGADO', pagadoEn: new Date(), pagadoPor: user.userId }
+                : { estado, pagadoEn: null, pagadoPor: null };
+
         const res = await (prisma as any).pagoSemanal.updateMany({
             where: { id: { in: ids }, estado: origen },
-            data: estado === 'PAGADO'
-                ? { estado: 'PAGADO', pagadoEn: new Date(), pagadoPor: user.userId }
-                : { estado: 'PENDIENTE', pagadoEn: null, pagadoPor: null },
+            data,
         });
 
-        return NextResponse.json({
-            ok: true,
-            message: estado === 'PAGADO' ? `${res.count} semana(s) marcadas como pagadas` : `${res.count} semana(s) devueltas a pendiente`,
-        });
+        const mensajes: Record<string, string> = {
+            PAGADO: `${res.count} semana(s) marcadas como pagadas`,
+            NO_TRABAJO: `${res.count} semana(s) marcadas como "No trabajó"`,
+            PENDIENTE: `${res.count} semana(s) devueltas a pendiente`,
+        };
+        return NextResponse.json({ ok: true, message: mensajes[estado] });
     } catch (e) { return handleError(e); }
 });
