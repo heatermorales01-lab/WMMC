@@ -7,7 +7,6 @@ import { useAuthStore } from '@/store/auth.store';
 import { formatCRC } from '@/types';
 import { PageLoader, Spinner, Modal, FormGroup, Confirm, MoneyInput } from '@/components/ui';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
-import WeeklyPayments from './WeeklyPayments';
 
 // ─── Helpers ─────────────────────────────────────────
 function formatTime(iso?: string | null): string {
@@ -826,9 +825,6 @@ function AdminPanel() {
                     )}
                 </>
             )}
-
-            {/* Pagos semanales pendientes (monto fijo por semana) */}
-            <WeeklyPayments />
 
             {/* Modal editar tarifa */}
             {editingWage && (
